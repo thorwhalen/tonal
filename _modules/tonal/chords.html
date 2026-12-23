@@ -182,7 +182,7 @@
 </span><span id="line-15">    <span class="n">parse_note_name</span><span class="p">,</span>
 </span><span id="line-16">    <span class="n">add_pattern_aliases</span><span class="p">,</span>
 </span><span id="line-17"><span class="p">)</span>
-</span><span id="line-18"><span class="kn">from</span><span class="w"> </span><span class="nn">tonal.notes</span><span class="w"> </span><span class="kn">import</span> <span class="n">root_notes</span><span class="p">,</span> <span class="n">chord_quality</span><span class="p">,</span> <span class="n">root_note_re</span>
+</span><span id="line-18"><span class="kn">from</span><span class="w"> </span><span class="nn">tonal.notes</span><span class="w"> </span><span class="kn">import</span> <span class="n">root_notes</span><span class="p">,</span> <span class="n">chord_quality</span>
 </span><span id="line-19"><span class="kn">from</span><span class="w"> </span><span class="nn">music21.note</span><span class="w"> </span><span class="kn">import</span> <span class="n">Note</span>
 </span><span id="line-20">
 </span><span id="line-21"><span class="n">DFLT_CHORD_SEQUENCE</span> <span class="o">=</span> <span class="p">[</span>
@@ -203,253 +203,275 @@
 </span><span id="line-36"><span class="n">ChordRenderer</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Notes</span><span class="p">,</span> <span class="nb">any</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
 </span><span id="line-37">
 </span><span id="line-38">
-</span><span id="line-39"><span class="k">def</span><span class="w"> </span><span class="nf">_parse_root_note</span><span class="p">(</span><span class="n">chord</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-</span><span id="line-40"><span class="w">    </span><span class="sd">"""Parse a chord root note and return (root_key, root_len).</span>
+</span><span id="line-39"><span class="n">_letter_root_re</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Ga-g][#b]?"</span><span class="p">)</span>
+</span><span id="line-40">
 </span><span id="line-41">
-</span><span id="line-42"><span class="sd">    Uses the broader root registry from `tonal.notes` (supports both Anglo and</span>
-</span><span id="line-43"><span class="sd">    Latin names registered in `root_notes`).</span>
-</span><span id="line-44"><span class="sd">    """</span>
-</span><span id="line-45">    <span class="n">m</span> <span class="o">=</span> <span class="n">root_note_re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">chord</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-</span><span id="line-46">    <span class="k">if</span> <span class="ow">not</span> <span class="n">m</span><span class="p">:</span>
-</span><span id="line-47">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown root note in chord: </span><span class="si">{</span><span class="n">chord</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-48">    <span class="n">raw</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="line-49">    <span class="n">raw_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
-</span><span id="line-50">
-</span><span id="line-51">    <span class="c1"># Normalize to an existing key in root_notes (case-insensitive)</span>
-</span><span id="line-52">    <span class="n">raw_lower</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span id="line-53">    <span class="k">if</span> <span class="n">raw</span> <span class="ow">in</span> <span class="n">root_notes</span><span class="p">:</span>
-</span><span id="line-54">        <span class="k">return</span> <span class="n">raw</span><span class="p">,</span> <span class="n">raw_len</span>
-</span><span id="line-55">    <span class="k">if</span> <span class="n">raw_lower</span> <span class="ow">in</span> <span class="n">root_notes</span><span class="p">:</span>
-</span><span id="line-56">        <span class="k">return</span> <span class="n">raw_lower</span><span class="p">,</span> <span class="n">raw_len</span>
-</span><span id="line-57">    <span class="c1"># fall back to a case-insensitive key search</span>
-</span><span id="line-58">    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">root_notes</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
-</span><span id="line-59">        <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="n">raw_lower</span><span class="p">:</span>
-</span><span id="line-60">            <span class="k">return</span> <span class="n">k</span><span class="p">,</span> <span class="n">raw_len</span>
-</span><span id="line-61">    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown root note: </span><span class="si">{</span><span class="n">raw</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-62">
-</span><span id="line-63">
-</span><span id="line-64"><span class="n">_alteration_re</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[#b]\d+"</span><span class="p">)</span>
-</span><span id="line-65"><span class="n">_add_re</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"add\d+"</span><span class="p">)</span>
-</span><span id="line-66">
+</span><span id="line-42"><span class="k">def</span><span class="w"> </span><span class="nf">_candidate_roots</span><span class="p">(</span><span class="n">chord</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+</span><span id="line-43"><span class="w">    </span><span class="sd">"""The one or two ``(root_key, root_len)`` readings of the start of ``chord``.</span>
+</span><span id="line-44">
+</span><span id="line-45"><span class="sd">    One is the longest registered root (Anglo and Latin, see `tonal.notes`) that starts</span>
+</span><span id="line-46"><span class="sd">    it, ignoring case. The other is a letter name, for the chords where the solfege name</span>
+</span><span id="line-47"><span class="sd">    takes a letter of the quality: ``Fadd9`` is F + add9, not fa + dd9. It comes first if</span>
+</span><span id="line-48"><span class="sd">    it is upper-case. A sharp or flat always belongs to the root, never to the quality.</span>
+</span><span id="line-49">
+</span><span id="line-50"><span class="sd">    &gt;&gt;&gt; _candidate_roots("Fadd9"), _candidate_roots("fa7")</span>
+</span><span id="line-51"><span class="sd">    ([('F', 1), ('fa', 2)], [('fa', 2), ('F', 1)])</span>
+</span><span id="line-52"><span class="sd">    &gt;&gt;&gt; _candidate_roots("solb7"), _candidate_roots("Bb7")</span>
+</span><span id="line-53"><span class="sd">    ([('solb', 4)], [('Bb', 2)])</span>
+</span><span id="line-54"><span class="sd">    """</span>
+</span><span id="line-55">    <span class="n">registered</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">root_notes</span> <span class="k">if</span> <span class="n">chord</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">())]</span>
+</span><span id="line-56">    <span class="k">if</span> <span class="ow">not</span> <span class="n">registered</span><span class="p">:</span>
+</span><span id="line-57">        <span class="k">return</span> <span class="p">[]</span>
+</span><span id="line-58">    <span class="c1"># Of two that differ by case only, the one that is spelled like the chord</span>
+</span><span id="line-59">    <span class="n">longest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">registered</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">chord</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">k</span><span class="p">)))</span>
+</span><span id="line-60">    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">longest</span><span class="p">]</span>
+</span><span id="line-61">    <span class="n">letter</span> <span class="o">=</span> <span class="n">_letter_root_re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">chord</span><span class="p">)</span>
+</span><span id="line-62">    <span class="k">if</span> <span class="n">letter</span> <span class="ow">and</span> <span class="n">longest</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s2">"#b"</span><span class="p">:</span>
+</span><span id="line-63">        <span class="n">name</span> <span class="o">=</span> <span class="n">letter</span><span class="o">.</span><span class="n">group</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">+</span> <span class="n">letter</span><span class="o">.</span><span class="n">group</span><span class="p">()[</span><span class="mi">1</span><span class="p">:]</span>
+</span><span id="line-64">        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">root_notes</span><span class="p">:</span>
+</span><span id="line-65">            <span class="n">candidates</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="n">chord</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">isupper</span><span class="p">()</span> <span class="k">else</span> <span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+</span><span id="line-66">    <span class="k">return</span> <span class="p">[(</span><span class="n">root</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">root</span><span class="p">))</span> <span class="k">for</span> <span class="n">root</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">candidates</span><span class="p">)]</span>
 </span><span id="line-67">
-</span><span id="line-68"><span class="k">def</span><span class="w"> </span><span class="nf">_simplify_quality_extension</span><span class="p">(</span><span class="n">quality_extension</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-69"><span class="w">    </span><span class="sd">"""Simplify a chord quality string to something in `chord_quality`.</span>
-</span><span id="line-70">
-</span><span id="line-71"><span class="sd">    This is intentionally conservative: it will ignore common alterations</span>
-</span><span id="line-72"><span class="sd">    (e.g. '7b9', '^7#11') by stripping the alteration suffix and keeping the</span>
-</span><span id="line-73"><span class="sd">    base quality.</span>
-</span><span id="line-74"><span class="sd">    """</span>
-</span><span id="line-75">    <span class="n">qe</span> <span class="o">=</span> <span class="p">(</span><span class="n">quality_extension</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-76">    <span class="k">if</span> <span class="ow">not</span> <span class="n">qe</span><span class="p">:</span>
-</span><span id="line-77">        <span class="k">return</span> <span class="s2">""</span>
-</span><span id="line-78">    <span class="c1"># Ignore slash bass notes (e.g. "^7/G" -&gt; "^7")</span>
-</span><span id="line-79">    <span class="n">qe</span> <span class="o">=</span> <span class="n">qe</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="line-80">    <span class="k">if</span> <span class="n">qe</span> <span class="ow">in</span> <span class="n">chord_quality</span><span class="p">:</span>
-</span><span id="line-81">        <span class="k">return</span> <span class="n">qe</span>
-</span><span id="line-82">
-</span><span id="line-83">    <span class="c1"># Normalize some common spellings</span>
-</span><span id="line-84">    <span class="n">qe</span> <span class="o">=</span> <span class="n">qe</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"sus4"</span><span class="p">,</span> <span class="s2">"sus"</span><span class="p">)</span>
-</span><span id="line-85">
-</span><span id="line-86">    <span class="c1"># Strip alterations like b9, #11, b13, etc.</span>
-</span><span id="line-87">    <span class="n">qe2</span> <span class="o">=</span> <span class="n">_alteration_re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">qe</span><span class="p">)</span>
-</span><span id="line-88">    <span class="n">qe2</span> <span class="o">=</span> <span class="n">_add_re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">qe2</span><span class="p">)</span>
-</span><span id="line-89">    <span class="n">qe2</span> <span class="o">=</span> <span class="n">qe2</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-90">    <span class="k">if</span> <span class="n">qe2</span> <span class="ow">in</span> <span class="n">chord_quality</span><span class="p">:</span>
-</span><span id="line-91">        <span class="k">return</span> <span class="n">qe2</span>
-</span><span id="line-92">
-</span><span id="line-93">    <span class="k">return</span> <span class="n">qe</span>
-</span><span id="line-94">
-</span><span id="line-95">
+</span><span id="line-68">
+</span><span id="line-69"><span class="n">_alteration_re</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[#b]\d+"</span><span class="p">)</span>
+</span><span id="line-70"><span class="n">_add_re</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"add\d+"</span><span class="p">)</span>
+</span><span id="line-71">
+</span><span id="line-72">
+</span><span id="line-73"><span class="k">def</span><span class="w"> </span><span class="nf">_strip_bass</span><span class="p">(</span><span class="n">quality_extension</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-74"><span class="w">    </span><span class="sd">"""Drop a slash bass note: ``^7/G`` -&gt; ``^7``."""</span>
+</span><span id="line-75">    <span class="k">return</span> <span class="n">quality_extension</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="line-76">
+</span><span id="line-77">
+</span><span id="line-78"><span class="k">def</span><span class="w"> </span><span class="nf">_simplify_quality_extension</span><span class="p">(</span><span class="n">quality_extension</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-79"><span class="w">    </span><span class="sd">"""Simplify a chord quality string to something in `chord_quality`.</span>
+</span><span id="line-80">
+</span><span id="line-81"><span class="sd">    This is intentionally conservative: it will ignore common alterations</span>
+</span><span id="line-82"><span class="sd">    (e.g. '7b9', '^7#11') by stripping the alteration suffix and keeping the</span>
+</span><span id="line-83"><span class="sd">    base quality.</span>
+</span><span id="line-84"><span class="sd">    """</span>
+</span><span id="line-85">    <span class="n">qe</span> <span class="o">=</span> <span class="n">_strip_bass</span><span class="p">(</span><span class="n">quality_extension</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+</span><span id="line-86">    <span class="k">if</span> <span class="n">qe</span> <span class="ow">in</span> <span class="n">chord_quality</span><span class="p">:</span>
+</span><span id="line-87">        <span class="k">return</span> <span class="n">qe</span>
+</span><span id="line-88">
+</span><span id="line-89">    <span class="c1"># Normalize some common spellings</span>
+</span><span id="line-90">    <span class="n">qe</span> <span class="o">=</span> <span class="n">qe</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"sus4"</span><span class="p">,</span> <span class="s2">"sus"</span><span class="p">)</span>
+</span><span id="line-91">
+</span><span id="line-92">    <span class="c1"># Strip alterations like b9, #11, b13, etc.</span>
+</span><span id="line-93">    <span class="n">qe2</span> <span class="o">=</span> <span class="n">_alteration_re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">qe</span><span class="p">)</span>
+</span><span id="line-94">    <span class="n">qe2</span> <span class="o">=</span> <span class="n">_add_re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">qe2</span><span class="p">)</span>
+</span><span id="line-95">    <span class="n">qe2</span> <span class="o">=</span> <span class="n">qe2</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-96">    <span class="k">if</span> <span class="n">qe2</span> <span class="ow">in</span> <span class="n">chord_quality</span><span class="p">:</span>
+</span><span id="line-97">        <span class="k">return</span> <span class="n">qe2</span>
+</span><span id="line-98">
+</span><span id="line-99">    <span class="k">return</span> <span class="n">qe</span>
+</span><span id="line-100">
+</span><span id="line-101">
 <div class="viewcode-block" id="chord_to_notes">
 <a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.chord_to_notes">[docs]</a>
-</span><span id="line-96"><span class="k">def</span><span class="w"> </span><span class="nf">chord_to_notes</span><span class="p">(</span><span class="n">chord</span><span class="p">:</span> <span class="n">Chord</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
-</span><span id="line-97"><span class="w">    </span><span class="sd">"""</span>
-</span><span id="line-98"><span class="sd">    Parse a chord string and return the corresponding sequence of MIDI note numbers.</span>
-</span><span id="line-99">
-</span><span id="line-100"><span class="sd">    :param chord: The chord string (e.g., 'Cmaj7').</span>
-</span><span id="line-101"><span class="sd">    :return: A sequence of MIDI note numbers representing the chord.</span>
-</span><span id="line-102"><span class="sd">    """</span>
-</span><span id="line-103">    <span class="n">root</span><span class="p">,</span> <span class="n">root_len</span> <span class="o">=</span> <span class="n">_parse_root_note</span><span class="p">(</span><span class="n">chord</span><span class="p">)</span>
-</span><span id="line-104">    <span class="n">quality_extension</span> <span class="o">=</span> <span class="n">chord</span><span class="o">.</span><span class="n">strip</span><span class="p">()[</span><span class="n">root_len</span><span class="p">:]</span>
-</span><span id="line-105">    <span class="n">quality_extension</span> <span class="o">=</span> <span class="n">_simplify_quality_extension</span><span class="p">(</span><span class="n">quality_extension</span><span class="p">)</span>
-</span><span id="line-106">    <span class="n">root_midi</span> <span class="o">=</span> <span class="n">root_notes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-</span><span id="line-107">    <span class="c1"># print(root, root_midi, quality_extension)</span>
+</span><span id="line-102"><span class="k">def</span><span class="w"> </span><span class="nf">chord_to_notes</span><span class="p">(</span><span class="n">chord</span><span class="p">:</span> <span class="n">Chord</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+</span><span id="line-103"><span class="w">    </span><span class="sd">"""</span>
+</span><span id="line-104"><span class="sd">    Parse a chord string and return the corresponding sequence of MIDI note numbers.</span>
+</span><span id="line-105">
+</span><span id="line-106"><span class="sd">    :param chord: The chord string (e.g., 'Cmaj7').</span>
+</span><span id="line-107"><span class="sd">    :return: A sequence of MIDI note numbers representing the chord.</span>
 </span><span id="line-108">
-</span><span id="line-109">    <span class="k">if</span> <span class="n">root_midi</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-110">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown root note: </span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-111">
-</span><span id="line-112">    <span class="n">intervals</span> <span class="o">=</span> <span class="n">chord_quality</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">quality_extension</span><span class="p">)</span>
+</span><span id="line-109"><span class="sd">    A root can be a letter or a solfege name. An upper-case letter followed by a known</span>
+</span><span id="line-110"><span class="sd">    quality is read as that letter, so ``Do7`` is D diminished 7 (iReal's ``o7``); write</span>
+</span><span id="line-111"><span class="sd">    ``do7`` or ``C7`` for the dominant seventh on C. With an alteration it is C again</span>
+</span><span id="line-112"><span class="sd">    (``Do7b9``, ``Do7#11``), as no diminished chord is spelled like that.</span>
 </span><span id="line-113">
-</span><span id="line-114">    <span class="k">if</span> <span class="n">intervals</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-115">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown quality/extension: </span><span class="si">{</span><span class="n">quality_extension</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-116">
-</span><span id="line-117">    <span class="k">return</span> <span class="p">[</span><span class="n">root_midi</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">interval</span><span class="p">)</span> <span class="k">for</span> <span class="n">interval</span> <span class="ow">in</span> <span class="n">intervals</span><span class="p">]</span></div>
-
-</span><span id="line-118">
-</span><span id="line-119">
-</span><span id="line-120"><span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">DFLT_SOUNDFONT</span><span class="p">):</span>
-</span><span id="line-121">    <span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span>
-</span><span id="line-122">
-</span><span id="line-123">    <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Soundfont not found at </span><span class="si">{</span><span class="n">DFLT_SOUNDFONT</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-124">
-</span><span id="line-125">
-</span><span id="line-126"><span class="n">chord_renders</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-127">
-</span><span id="line-128">
-<div class="viewcode-block" id="register_chord_render">
-<a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.register_chord_render">[docs]</a>
-</span><span id="line-129"><span class="k">def</span><span class="w"> </span><span class="nf">register_chord_render</span><span class="p">(</span><span class="n">chord_renderer</span><span class="p">:</span> <span class="n">ChordRenderer</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="line-130"><span class="w">    </span><span class="sd">"""Register a chord renderer (usable as a decorator) so it can be named in ``chords_to_midi``."""</span>
-</span><span id="line-131">    <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-132">        <span class="n">name</span> <span class="o">=</span> <span class="n">chord_renderer</span><span class="o">.</span><span class="vm">__name__</span>
-</span><span id="line-133">    <span class="n">chord_renders</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">chord_renderer</span>
-</span><span id="line-134">    <span class="k">return</span> <span class="n">chord_renderer</span></div>
-
+</span><span id="line-114"><span class="sd">    &gt;&gt;&gt; chord_to_notes("Fadd9"), chord_to_notes("fa7")</span>
+</span><span id="line-115"><span class="sd">    ([65, 69, 72, 79], [65, 69, 72, 75])</span>
+</span><span id="line-116"><span class="sd">    &gt;&gt;&gt; chord_to_notes("Do7") == chord_to_notes("Ddim7"), chord_to_notes("do7") == chord_to_notes("C7")</span>
+</span><span id="line-117"><span class="sd">    (True, True)</span>
+</span><span id="line-118"><span class="sd">    """</span>
+</span><span id="line-119">    <span class="n">chord</span> <span class="o">=</span> <span class="n">chord</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-120">    <span class="n">candidates</span> <span class="o">=</span> <span class="n">_candidate_roots</span><span class="p">(</span><span class="n">chord</span><span class="p">)</span>
+</span><span id="line-121">    <span class="k">if</span> <span class="ow">not</span> <span class="n">candidates</span><span class="p">:</span>
+</span><span id="line-122">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown root note in chord: </span><span class="si">{</span><span class="n">chord</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-123">
+</span><span id="line-124">    <span class="c1"># A quality that is spelled out wins over one found by dropping alterations; for</span>
+</span><span id="line-125">    <span class="c1"># those the longest root comes first, so that ``Do7#11`` is do + 7#11, not D + o7#11.</span>
+</span><span id="line-126">    <span class="n">longest_first</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="o">-</span><span class="n">c</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+</span><span id="line-127">    <span class="k">for</span> <span class="n">quality_of</span><span class="p">,</span> <span class="n">roots</span> <span class="ow">in</span> <span class="p">(</span>
+</span><span id="line-128">        <span class="p">(</span><span class="n">_strip_bass</span><span class="p">,</span> <span class="n">candidates</span><span class="p">),</span>
+</span><span id="line-129">        <span class="p">(</span><span class="n">_simplify_quality_extension</span><span class="p">,</span> <span class="n">longest_first</span><span class="p">),</span>
+</span><span id="line-130">    <span class="p">):</span>
+</span><span id="line-131">        <span class="k">for</span> <span class="n">root</span><span class="p">,</span> <span class="n">root_len</span> <span class="ow">in</span> <span class="n">roots</span><span class="p">:</span>
+</span><span id="line-132">            <span class="n">intervals</span> <span class="o">=</span> <span class="n">chord_quality</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">quality_of</span><span class="p">(</span><span class="n">chord</span><span class="p">[</span><span class="n">root_len</span><span class="p">:]))</span>
+</span><span id="line-133">            <span class="k">if</span> <span class="n">intervals</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-134">                <span class="k">return</span> <span class="p">[</span><span class="n">root_notes</span><span class="p">[</span><span class="n">root</span><span class="p">]</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">interval</span><span class="p">)</span> <span class="k">for</span> <span class="n">interval</span> <span class="ow">in</span> <span class="n">intervals</span><span class="p">]</span>
 </span><span id="line-135">
-</span><span id="line-136">
-<div class="viewcode-block" id="play_simultaneously">
-<a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.play_simultaneously">[docs]</a>
-</span><span id="line-137"><span class="nd">@register_chord_render</span>
-</span><span id="line-138"><span class="k">def</span><span class="w"> </span><span class="nf">play_simultaneously</span><span class="p">(</span>
-</span><span id="line-139">    <span class="n">notes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">track</span><span class="p">:</span> <span class="n">MidiTrack</span><span class="p">,</span> <span class="n">duration</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="mi">64</span>
-</span><span id="line-140"><span class="p">):</span>
-</span><span id="line-141"><span class="w">    </span><span class="sd">"""Play all ``notes`` at once, releasing them together after ``duration`` ticks."""</span>
-</span><span id="line-142">    <span class="n">v</span> <span class="o">=</span> <span class="n">velocity</span>
-</span><span id="line-143">    <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">notes</span><span class="p">:</span>
-</span><span id="line-144">        <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_on"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
-</span><span id="line-145">    <span class="n">_notes</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
-</span><span id="line-146">    <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_off"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="nb">next</span><span class="p">(</span><span class="n">_notes</span><span class="p">),</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">duration</span><span class="p">))</span>
-</span><span id="line-147">    <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">_notes</span><span class="p">:</span>
-</span><span id="line-148">        <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_off"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span></div>
+</span><span id="line-136">    <span class="n">_</span><span class="p">,</span> <span class="n">root_len</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="line-137">    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-138">        <span class="sa">f</span><span class="s2">"Unknown quality/extension: </span><span class="si">{</span><span class="n">_simplify_quality_extension</span><span class="p">(</span><span class="n">chord</span><span class="p">[</span><span class="n">root_len</span><span class="p">:])</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-139">    <span class="p">)</span></div>
 
+</span><span id="line-140">
+</span><span id="line-141">
+</span><span id="line-142"><span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">DFLT_SOUNDFONT</span><span class="p">):</span>
+</span><span id="line-143">    <span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span>
+</span><span id="line-144">
+</span><span id="line-145">    <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Soundfont not found at </span><span class="si">{</span><span class="n">DFLT_SOUNDFONT</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-146">
+</span><span id="line-147">
+</span><span id="line-148"><span class="n">chord_renders</span> <span class="o">=</span> <span class="p">{}</span>
 </span><span id="line-149">
 </span><span id="line-150">
-</span><span id="line-151"><span class="c1"># TODO: Need a better implementation for arpeggios.</span>
+<div class="viewcode-block" id="register_chord_render">
+<a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.register_chord_render">[docs]</a>
+</span><span id="line-151"><span class="k">def</span><span class="w"> </span><span class="nf">register_chord_render</span><span class="p">(</span><span class="n">chord_renderer</span><span class="p">:</span> <span class="n">ChordRenderer</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="line-152"><span class="w">    </span><span class="sd">"""Register a chord renderer (usable as a decorator) so it can be named in ``chords_to_midi``."""</span>
+</span><span id="line-153">    <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-154">        <span class="n">name</span> <span class="o">=</span> <span class="n">chord_renderer</span><span class="o">.</span><span class="vm">__name__</span>
+</span><span id="line-155">    <span class="n">chord_renders</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">chord_renderer</span>
+</span><span id="line-156">    <span class="k">return</span> <span class="n">chord_renderer</span></div>
+
+</span><span id="line-157">
+</span><span id="line-158">
+<div class="viewcode-block" id="play_simultaneously">
+<a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.play_simultaneously">[docs]</a>
+</span><span id="line-159"><span class="nd">@register_chord_render</span>
+</span><span id="line-160"><span class="k">def</span><span class="w"> </span><span class="nf">play_simultaneously</span><span class="p">(</span>
+</span><span id="line-161">    <span class="n">notes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">track</span><span class="p">:</span> <span class="n">MidiTrack</span><span class="p">,</span> <span class="n">duration</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="mi">64</span>
+</span><span id="line-162"><span class="p">):</span>
+</span><span id="line-163"><span class="w">    </span><span class="sd">"""Play all ``notes`` at once, releasing them together after ``duration`` ticks."""</span>
+</span><span id="line-164">    <span class="n">v</span> <span class="o">=</span> <span class="n">velocity</span>
+</span><span id="line-165">    <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">notes</span><span class="p">:</span>
+</span><span id="line-166">        <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_on"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+</span><span id="line-167">    <span class="n">_notes</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
+</span><span id="line-168">    <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_off"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="nb">next</span><span class="p">(</span><span class="n">_notes</span><span class="p">),</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">duration</span><span class="p">))</span>
+</span><span id="line-169">    <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">_notes</span><span class="p">:</span>
+</span><span id="line-170">        <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_off"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span></div>
+
+</span><span id="line-171">
+</span><span id="line-172">
+</span><span id="line-173"><span class="c1"># TODO: Need a better implementation for arpeggios.</span>
 <div class="viewcode-block" id="play_arpeggio">
 <a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.play_arpeggio">[docs]</a>
-</span><span id="line-152"><span class="nd">@register_chord_render</span>
-</span><span id="line-153"><span class="k">def</span><span class="w"> </span><span class="nf">play_arpeggio</span><span class="p">(</span>
-</span><span id="line-154">    <span class="n">notes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">track</span><span class="p">:</span> <span class="n">MidiTrack</span><span class="p">,</span> <span class="n">duration</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="mi">64</span>
-</span><span id="line-155"><span class="p">):</span>
-</span><span id="line-156"><span class="w">    </span><span class="sd">"""Play ``notes`` one after the other, sharing ``duration`` ticks equally."""</span>
-</span><span id="line-157">    <span class="n">v</span> <span class="o">=</span> <span class="n">velocity</span>
-</span><span id="line-158">    <span class="n">note_duration</span> <span class="o">=</span> <span class="n">duration</span> <span class="o">//</span> <span class="nb">len</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
-</span><span id="line-159">    <span class="n">current_time</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span id="line-160">    <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">notes</span><span class="p">:</span>
-</span><span id="line-161">        <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_on"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">current_time</span><span class="p">))</span>
-</span><span id="line-162">        <span class="n">current_time</span> <span class="o">+=</span> <span class="n">note_duration</span>
-</span><span id="line-163">        <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_off"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">current_time</span><span class="p">))</span></div>
+</span><span id="line-174"><span class="nd">@register_chord_render</span>
+</span><span id="line-175"><span class="k">def</span><span class="w"> </span><span class="nf">play_arpeggio</span><span class="p">(</span>
+</span><span id="line-176">    <span class="n">notes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">track</span><span class="p">:</span> <span class="n">MidiTrack</span><span class="p">,</span> <span class="n">duration</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="mi">64</span>
+</span><span id="line-177"><span class="p">):</span>
+</span><span id="line-178"><span class="w">    </span><span class="sd">"""Play ``notes`` one after the other, sharing ``duration`` ticks equally."""</span>
+</span><span id="line-179">    <span class="n">v</span> <span class="o">=</span> <span class="n">velocity</span>
+</span><span id="line-180">    <span class="n">note_duration</span> <span class="o">=</span> <span class="n">duration</span> <span class="o">//</span> <span class="nb">len</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
+</span><span id="line-181">    <span class="n">current_time</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="line-182">    <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">notes</span><span class="p">:</span>
+</span><span id="line-183">        <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_on"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">current_time</span><span class="p">))</span>
+</span><span id="line-184">        <span class="n">current_time</span> <span class="o">+=</span> <span class="n">note_duration</span>
+</span><span id="line-185">        <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"note_off"</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">current_time</span><span class="p">))</span></div>
 
-</span><span id="line-164">
-</span><span id="line-165">
+</span><span id="line-186">
+</span><span id="line-187">
 <div class="viewcode-block" id="resolve_chord_render">
 <a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.resolve_chord_render">[docs]</a>
-</span><span id="line-166"><span class="k">def</span><span class="w"> </span><span class="nf">resolve_chord_render</span><span class="p">(</span><span class="n">chord_renderer</span><span class="p">:</span> <span class="n">ChordRenderer</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ChordRenderer</span><span class="p">:</span>
-</span><span id="line-167"><span class="w">    </span><span class="sd">"""Return a chord renderer given its registered name, or the callable itself."""</span>
-</span><span id="line-168">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chord_renderer</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-169">        <span class="n">name</span> <span class="o">=</span> <span class="n">chord_renderer</span>
-</span><span id="line-170">        <span class="n">chord_renderer</span> <span class="o">=</span> <span class="n">chord_renders</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-</span><span id="line-171">        <span class="k">if</span> <span class="n">chord_renderer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-172">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-173">                <span class="sa">f</span><span class="s2">"Unknown chord renderer: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">. "</span>
-</span><span id="line-174">                <span class="sa">f</span><span class="s2">"(Available: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">chord_renders</span><span class="p">)</span><span class="si">}</span><span class="s2">). "</span>
-</span><span id="line-175">                <span class="s2">"You can register a new chord renderer with `register_chord_render`."</span>
-</span><span id="line-176">            <span class="p">)</span>
-</span><span id="line-177">        <span class="k">return</span> <span class="n">chord_renderer</span>
-</span><span id="line-178">    <span class="k">return</span> <span class="n">chord_renderer</span></div>
+</span><span id="line-188"><span class="k">def</span><span class="w"> </span><span class="nf">resolve_chord_render</span><span class="p">(</span><span class="n">chord_renderer</span><span class="p">:</span> <span class="n">ChordRenderer</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ChordRenderer</span><span class="p">:</span>
+</span><span id="line-189"><span class="w">    </span><span class="sd">"""Return a chord renderer given its registered name, or the callable itself."""</span>
+</span><span id="line-190">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chord_renderer</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-191">        <span class="n">name</span> <span class="o">=</span> <span class="n">chord_renderer</span>
+</span><span id="line-192">        <span class="n">chord_renderer</span> <span class="o">=</span> <span class="n">chord_renders</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span id="line-193">        <span class="k">if</span> <span class="n">chord_renderer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-194">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-195">                <span class="sa">f</span><span class="s2">"Unknown chord renderer: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">. "</span>
+</span><span id="line-196">                <span class="sa">f</span><span class="s2">"(Available: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">chord_renders</span><span class="p">)</span><span class="si">}</span><span class="s2">). "</span>
+</span><span id="line-197">                <span class="s2">"You can register a new chord renderer with `register_chord_render`."</span>
+</span><span id="line-198">            <span class="p">)</span>
+</span><span id="line-199">        <span class="k">return</span> <span class="n">chord_renderer</span>
+</span><span id="line-200">    <span class="k">return</span> <span class="n">chord_renderer</span></div>
 
-</span><span id="line-179">
-</span><span id="line-180">
-</span><span id="line-181"><span class="n">DFLT_DURATION</span> <span class="o">=</span> <span class="mi">240</span> <span class="o">*</span> <span class="mi">4</span>
-</span><span id="line-182">
-</span><span id="line-183">
+</span><span id="line-201">
+</span><span id="line-202">
+</span><span id="line-203"><span class="n">DFLT_DURATION</span> <span class="o">=</span> <span class="mi">240</span> <span class="o">*</span> <span class="mi">4</span>
+</span><span id="line-204">
+</span><span id="line-205">
 <div class="viewcode-block" id="process_chord_sequence">
 <a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.process_chord_sequence">[docs]</a>
-</span><span id="line-184"><span class="k">def</span><span class="w"> </span><span class="nf">process_chord_sequence</span><span class="p">(</span>
-</span><span id="line-185">    <span class="n">chord_sequence</span><span class="p">:</span> <span class="n">ChordSequence</span><span class="p">,</span> <span class="n">default_duration</span><span class="o">=</span><span class="n">DFLT_DURATION</span>
-</span><span id="line-186"><span class="p">):</span>
-</span><span id="line-187"><span class="w">    </span><span class="sd">"""Preprocess a chord sequence, to make sure to add time, etc."""</span>
-</span><span id="line-188">    <span class="k">for</span> <span class="n">chord</span> <span class="ow">in</span> <span class="n">chord_sequence</span><span class="p">:</span>
-</span><span id="line-189">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chord</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-190">            <span class="k">yield</span> <span class="n">chord</span><span class="p">,</span> <span class="n">default_duration</span>
-</span><span id="line-191">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chord</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
-</span><span id="line-192">            <span class="k">yield</span> <span class="n">chord</span>
-</span><span id="line-193">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-194">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Invalid chord: </span><span class="si">{</span><span class="n">chord</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+</span><span id="line-206"><span class="k">def</span><span class="w"> </span><span class="nf">process_chord_sequence</span><span class="p">(</span>
+</span><span id="line-207">    <span class="n">chord_sequence</span><span class="p">:</span> <span class="n">ChordSequence</span><span class="p">,</span> <span class="n">default_duration</span><span class="o">=</span><span class="n">DFLT_DURATION</span>
+</span><span id="line-208"><span class="p">):</span>
+</span><span id="line-209"><span class="w">    </span><span class="sd">"""Preprocess a chord sequence, to make sure to add time, etc."""</span>
+</span><span id="line-210">    <span class="k">for</span> <span class="n">chord</span> <span class="ow">in</span> <span class="n">chord_sequence</span><span class="p">:</span>
+</span><span id="line-211">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chord</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-212">            <span class="k">yield</span> <span class="n">chord</span><span class="p">,</span> <span class="n">default_duration</span>
+</span><span id="line-213">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chord</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
+</span><span id="line-214">            <span class="k">yield</span> <span class="n">chord</span>
+</span><span id="line-215">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-216">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Invalid chord: </span><span class="si">{</span><span class="n">chord</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
-</span><span id="line-195">
-</span><span id="line-196">
+</span><span id="line-217">
+</span><span id="line-218">
 <div class="viewcode-block" id="chords_to_midi">
 <a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.chords_to_midi">[docs]</a>
-</span><span id="line-197"><span class="k">def</span><span class="w"> </span><span class="nf">chords_to_midi</span><span class="p">(</span>
-</span><span id="line-198">    <span class="n">chord_sequence</span><span class="p">:</span> <span class="n">ChordSequence</span> <span class="o">=</span> <span class="n">DFLT_CHORD_SEQUENCE</span><span class="p">,</span>
-</span><span id="line-199">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-200">    <span class="n">output_file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># DFLT_MIDI_OUTPUT,</span>
-</span><span id="line-201">    <span class="n">render_chord</span><span class="p">:</span> <span class="n">ChordRenderer</span> <span class="o">=</span> <span class="n">play_simultaneously</span><span class="p">,</span>
-</span><span id="line-202">    <span class="n">chord_definitions</span><span class="p">:</span> <span class="n">ChordDefinitions</span> <span class="o">=</span> <span class="n">chord_to_notes</span><span class="p">,</span>
-</span><span id="line-203"><span class="p">):</span>
-</span><span id="line-204"><span class="w">    </span><span class="sd">"""</span>
-</span><span id="line-205"><span class="sd">    Generate a MIDI file from a chord sequence.</span>
-</span><span id="line-206">
-</span><span id="line-207"><span class="sd">    :param chord_sequence: List of tuples containing chords and their duration.</span>
-</span><span id="line-208"><span class="sd">    :param chord_definitions: Dictionary mapping chords to MIDI note patterns.</span>
-</span><span id="line-209"><span class="sd">    :param output_file: Name of the output MIDI file.</span>
-</span><span id="line-210"><span class="sd">    :param render_chord: Function defining how the chords should be played.</span>
-</span><span id="line-211"><span class="sd">    """</span>
-</span><span id="line-212">    <span class="n">midi</span> <span class="o">=</span> <span class="n">MidiFile</span><span class="p">()</span>
-</span><span id="line-213">    <span class="n">track</span> <span class="o">=</span> <span class="n">MidiTrack</span><span class="p">()</span>
-</span><span id="line-214">    <span class="n">midi</span><span class="o">.</span><span class="n">tracks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">track</span><span class="p">)</span>
-</span><span id="line-215">
-</span><span id="line-216">    <span class="n">render_chord</span> <span class="o">=</span> <span class="n">resolve_chord_render</span><span class="p">(</span><span class="n">render_chord</span><span class="p">)</span>
-</span><span id="line-217">    <span class="n">chord_sequence</span> <span class="o">=</span> <span class="n">process_chord_sequence</span><span class="p">(</span><span class="n">chord_sequence</span><span class="p">)</span>
-</span><span id="line-218">
-</span><span id="line-219">    <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"program_change"</span><span class="p">,</span> <span class="n">program</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>  <span class="c1"># Acoustic Grand Piano</span>
-</span><span id="line-220">
-</span><span id="line-221">    <span class="k">for</span> <span class="n">chord</span><span class="p">,</span> <span class="n">duration</span> <span class="ow">in</span> <span class="n">chord_sequence</span><span class="p">:</span>
-</span><span id="line-222">        <span class="n">pattern</span> <span class="o">=</span> <span class="n">chord_definitions</span><span class="p">(</span><span class="n">chord</span><span class="p">)</span>
-</span><span id="line-223">        <span class="k">if</span> <span class="n">pattern</span><span class="p">:</span>
-</span><span id="line-224">            <span class="n">render_chord</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">track</span><span class="p">,</span> <span class="n">duration</span><span class="p">)</span>
-</span><span id="line-225">
-</span><span id="line-226">    <span class="k">if</span> <span class="n">output_file</span><span class="p">:</span>
-</span><span id="line-227">        <span class="n">midi</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">output_file</span><span class="p">)</span>
-</span><span id="line-228">        <span class="k">return</span> <span class="n">output_file</span>
-</span><span id="line-229">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-230">        <span class="k">return</span> <span class="n">midi</span></div>
+</span><span id="line-219"><span class="k">def</span><span class="w"> </span><span class="nf">chords_to_midi</span><span class="p">(</span>
+</span><span id="line-220">    <span class="n">chord_sequence</span><span class="p">:</span> <span class="n">ChordSequence</span> <span class="o">=</span> <span class="n">DFLT_CHORD_SEQUENCE</span><span class="p">,</span>
+</span><span id="line-221">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-222">    <span class="n">output_file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># DFLT_MIDI_OUTPUT,</span>
+</span><span id="line-223">    <span class="n">render_chord</span><span class="p">:</span> <span class="n">ChordRenderer</span> <span class="o">=</span> <span class="n">play_simultaneously</span><span class="p">,</span>
+</span><span id="line-224">    <span class="n">chord_definitions</span><span class="p">:</span> <span class="n">ChordDefinitions</span> <span class="o">=</span> <span class="n">chord_to_notes</span><span class="p">,</span>
+</span><span id="line-225"><span class="p">):</span>
+</span><span id="line-226"><span class="w">    </span><span class="sd">"""</span>
+</span><span id="line-227"><span class="sd">    Generate a MIDI file from a chord sequence.</span>
+</span><span id="line-228">
+</span><span id="line-229"><span class="sd">    :param chord_sequence: List of tuples containing chords and their duration.</span>
+</span><span id="line-230"><span class="sd">    :param chord_definitions: Dictionary mapping chords to MIDI note patterns.</span>
+</span><span id="line-231"><span class="sd">    :param output_file: Name of the output MIDI file.</span>
+</span><span id="line-232"><span class="sd">    :param render_chord: Function defining how the chords should be played.</span>
+</span><span id="line-233"><span class="sd">    """</span>
+</span><span id="line-234">    <span class="n">midi</span> <span class="o">=</span> <span class="n">MidiFile</span><span class="p">()</span>
+</span><span id="line-235">    <span class="n">track</span> <span class="o">=</span> <span class="n">MidiTrack</span><span class="p">()</span>
+</span><span id="line-236">    <span class="n">midi</span><span class="o">.</span><span class="n">tracks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">track</span><span class="p">)</span>
+</span><span id="line-237">
+</span><span id="line-238">    <span class="n">render_chord</span> <span class="o">=</span> <span class="n">resolve_chord_render</span><span class="p">(</span><span class="n">render_chord</span><span class="p">)</span>
+</span><span id="line-239">    <span class="n">chord_sequence</span> <span class="o">=</span> <span class="n">process_chord_sequence</span><span class="p">(</span><span class="n">chord_sequence</span><span class="p">)</span>
+</span><span id="line-240">
+</span><span id="line-241">    <span class="n">track</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">"program_change"</span><span class="p">,</span> <span class="n">program</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>  <span class="c1"># Acoustic Grand Piano</span>
+</span><span id="line-242">
+</span><span id="line-243">    <span class="k">for</span> <span class="n">chord</span><span class="p">,</span> <span class="n">duration</span> <span class="ow">in</span> <span class="n">chord_sequence</span><span class="p">:</span>
+</span><span id="line-244">        <span class="n">pattern</span> <span class="o">=</span> <span class="n">chord_definitions</span><span class="p">(</span><span class="n">chord</span><span class="p">)</span>
+</span><span id="line-245">        <span class="k">if</span> <span class="n">pattern</span><span class="p">:</span>
+</span><span id="line-246">            <span class="n">render_chord</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">track</span><span class="p">,</span> <span class="n">duration</span><span class="p">)</span>
+</span><span id="line-247">
+</span><span id="line-248">    <span class="k">if</span> <span class="n">output_file</span><span class="p">:</span>
+</span><span id="line-249">        <span class="n">midi</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">output_file</span><span class="p">)</span>
+</span><span id="line-250">        <span class="k">return</span> <span class="n">output_file</span>
+</span><span id="line-251">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-252">        <span class="k">return</span> <span class="n">midi</span></div>
 
-</span><span id="line-231">
-</span><span id="line-232">
+</span><span id="line-253">
+</span><span id="line-254">
 <div class="viewcode-block" id="chords_to_wav">
 <a class="viewcode-back" href="../../_autosummary/tonal.chords.html#tonal.chords_to_wav">[docs]</a>
-</span><span id="line-233"><span class="k">def</span><span class="w"> </span><span class="nf">chords_to_wav</span><span class="p">(</span>
-</span><span id="line-234">    <span class="n">chord_sequence</span><span class="p">:</span> <span class="n">ChordSequence</span> <span class="o">=</span> <span class="n">DFLT_CHORD_SEQUENCE</span><span class="p">,</span>
-</span><span id="line-235">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_OUTPUT_NAME</span><span class="p">,</span>
-</span><span id="line-236">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-237">    <span class="n">chord_definitions</span><span class="p">:</span> <span class="n">ChordDefinitions</span> <span class="o">=</span> <span class="n">chord_to_notes</span><span class="p">,</span>
-</span><span id="line-238">    <span class="n">soundfont</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_SOUNDFONT</span><span class="p">,</span>
-</span><span id="line-239">    <span class="n">render_chord</span><span class="p">:</span> <span class="n">ChordRenderer</span> <span class="o">=</span> <span class="n">play_simultaneously</span><span class="p">,</span>
-</span><span id="line-240"><span class="p">):</span>
-</span><span id="line-241"><span class="w">    </span><span class="sd">"""</span>
-</span><span id="line-242"><span class="sd">    Generate a WAV file directly from a chord sequence.</span>
-</span><span id="line-243">
-</span><span id="line-244"><span class="sd">    :param chord_sequence: List of tuples containing chords and their duration.</span>
-</span><span id="line-245"><span class="sd">    :param name: Base name for the output MIDI and WAV files.</span>
-</span><span id="line-246"><span class="sd">    :param chord_definitions: Dictionary mapping chords to MIDI note patterns.</span>
-</span><span id="line-247"><span class="sd">    :param soundfont: Path to the SoundFont file.</span>
-</span><span id="line-248"><span class="sd">    :param render_chord: Function defining how the chords should be played.</span>
-</span><span id="line-249"><span class="sd">    """</span>
-</span><span id="line-250">    <span class="kn">from</span><span class="w"> </span><span class="nn">tonal.converters</span><span class="w"> </span><span class="kn">import</span> <span class="n">midi_to_wav</span>
-</span><span id="line-251">
-</span><span id="line-252">    <span class="n">midi_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.mid"</span>
-</span><span id="line-253">    <span class="n">wav_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.wav"</span>
-</span><span id="line-254">
-</span><span id="line-255">    <span class="n">chords_to_midi</span><span class="p">(</span>
-</span><span id="line-256">        <span class="n">chord_sequence</span><span class="p">,</span>
-</span><span id="line-257">        <span class="n">chord_definitions</span><span class="o">=</span><span class="n">chord_definitions</span><span class="p">,</span>
-</span><span id="line-258">        <span class="n">output_file</span><span class="o">=</span><span class="n">midi_file</span><span class="p">,</span>
-</span><span id="line-259">        <span class="n">render_chord</span><span class="o">=</span><span class="n">render_chord</span><span class="p">,</span>
-</span><span id="line-260">    <span class="p">)</span>
-</span><span id="line-261">    <span class="n">midi_to_wav</span><span class="p">(</span><span class="n">midi_file</span><span class="o">=</span><span class="n">midi_file</span><span class="p">,</span> <span class="n">output_wav</span><span class="o">=</span><span class="n">wav_file</span><span class="p">,</span> <span class="n">soundfont</span><span class="o">=</span><span class="n">soundfont</span><span class="p">)</span>
-</span><span id="line-262">    <span class="k">return</span> <span class="n">wav_file</span></div>
+</span><span id="line-255"><span class="k">def</span><span class="w"> </span><span class="nf">chords_to_wav</span><span class="p">(</span>
+</span><span id="line-256">    <span class="n">chord_sequence</span><span class="p">:</span> <span class="n">ChordSequence</span> <span class="o">=</span> <span class="n">DFLT_CHORD_SEQUENCE</span><span class="p">,</span>
+</span><span id="line-257">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_OUTPUT_NAME</span><span class="p">,</span>
+</span><span id="line-258">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-259">    <span class="n">chord_definitions</span><span class="p">:</span> <span class="n">ChordDefinitions</span> <span class="o">=</span> <span class="n">chord_to_notes</span><span class="p">,</span>
+</span><span id="line-260">    <span class="n">soundfont</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_SOUNDFONT</span><span class="p">,</span>
+</span><span id="line-261">    <span class="n">render_chord</span><span class="p">:</span> <span class="n">ChordRenderer</span> <span class="o">=</span> <span class="n">play_simultaneously</span><span class="p">,</span>
+</span><span id="line-262"><span class="p">):</span>
+</span><span id="line-263"><span class="w">    </span><span class="sd">"""</span>
+</span><span id="line-264"><span class="sd">    Generate a WAV file directly from a chord sequence.</span>
+</span><span id="line-265">
+</span><span id="line-266"><span class="sd">    :param chord_sequence: List of tuples containing chords and their duration.</span>
+</span><span id="line-267"><span class="sd">    :param name: Base name for the output MIDI and WAV files.</span>
+</span><span id="line-268"><span class="sd">    :param chord_definitions: Dictionary mapping chords to MIDI note patterns.</span>
+</span><span id="line-269"><span class="sd">    :param soundfont: Path to the SoundFont file.</span>
+</span><span id="line-270"><span class="sd">    :param render_chord: Function defining how the chords should be played.</span>
+</span><span id="line-271"><span class="sd">    """</span>
+</span><span id="line-272">    <span class="kn">from</span><span class="w"> </span><span class="nn">tonal.converters</span><span class="w"> </span><span class="kn">import</span> <span class="n">midi_to_wav</span>
+</span><span id="line-273">
+</span><span id="line-274">    <span class="n">midi_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.mid"</span>
+</span><span id="line-275">    <span class="n">wav_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.wav"</span>
+</span><span id="line-276">
+</span><span id="line-277">    <span class="n">chords_to_midi</span><span class="p">(</span>
+</span><span id="line-278">        <span class="n">chord_sequence</span><span class="p">,</span>
+</span><span id="line-279">        <span class="n">chord_definitions</span><span class="o">=</span><span class="n">chord_definitions</span><span class="p">,</span>
+</span><span id="line-280">        <span class="n">output_file</span><span class="o">=</span><span class="n">midi_file</span><span class="p">,</span>
+</span><span id="line-281">        <span class="n">render_chord</span><span class="o">=</span><span class="n">render_chord</span><span class="p">,</span>
+</span><span id="line-282">    <span class="p">)</span>
+</span><span id="line-283">    <span class="n">midi_to_wav</span><span class="p">(</span><span class="n">midi_file</span><span class="o">=</span><span class="n">midi_file</span><span class="p">,</span> <span class="n">output_wav</span><span class="o">=</span><span class="n">wav_file</span><span class="p">,</span> <span class="n">soundfont</span><span class="o">=</span><span class="n">soundfont</span><span class="p">)</span>
+</span><span id="line-284">    <span class="k">return</span> <span class="n">wav_file</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -464,7 +486,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=26ffa1e9"></script>
+    <script src="../../_static/documentation_options.js?v=828725f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

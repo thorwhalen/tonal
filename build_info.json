@@ -1,38 +1,38 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-24T01:29:13Z",
+  "built_at": "2026-12-23T20:49:01Z",
   "package": {
     "name": "tonal",
-    "version": "0.0.28",
+    "version": "0.0.29",
     "display_name": "tonal",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "cbf58bde923374a4fd3cc918b87994e218122c58",
-    "short_commit": "cbf58bd",
+    "commit": "c12eb3cad37b5b73e3c4660a4e129c2a44050115",
+    "short_commit": "c12eb3c",
     "branch": "main",
     "tags": [
-      "0.0.28"
+      "0.0.29"
     ],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/tonal",
-    "commit_url": "https://github.com/thorwhalen/tonal/commit/cbf58bde923374a4fd3cc918b87994e218122c58",
+    "commit_url": "https://github.com/thorwhalen/tonal/commit/c12eb3cad37b5b73e3c4660a4e129c2a44050115",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/tonal",
-    "sha": "f199975b376e0a452be0d8eb20dc270f53bc3d47",
+    "sha": "47f5e1141997d28f20b6dbba1c671c69daffdc8b",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "45305126050",
-    "run_url": "https://github.com/thorwhalen/tonal/actions/runs/45305126050",
+    "run_id": "51434343356",
+    "run_url": "https://github.com/thorwhalen/tonal/actions/runs/51434343356",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.25",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -62,11 +62,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.28",
+    "latest": "0.0.29",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/tonal && cd tonal\ngit checkout cbf58bde923374a4fd3cc918b87994e218122c58\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/tonal && cd tonal\ngit checkout c12eb3cad37b5b73e3c4660a4e129c2a44050115\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

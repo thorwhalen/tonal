@@ -25,6 +25,18 @@ Parse a chord string and return the corresponding sequence of MIDI note numbers.
 * **Returns:**
   A sequence of MIDI note numbers representing the chord.
 
+A root can be a letter or a solfege name. An upper-case letter followed by a known
+quality is read as that letter, so `Do7` is D diminished 7 (iReal’s `o7`); write
+`do7` or `C7` for the dominant seventh on C. With an alteration it is C again
+(`Do7b9`, `Do7#11`), as no diminished chord is spelled like that.
+
+```pycon
+>>> chord_to_notes("Fadd9"), chord_to_notes("fa7")
+([65, 69, 72, 79], [65, 69, 72, 75])
+>>> chord_to_notes("Do7") == chord_to_notes("Ddim7"), chord_to_notes("do7") == chord_to_notes("C7")
+(True, True)
+```
+
 ### tonal.chords.chords_to_midi(chord_sequence=[('Bdim', 120), ('Em11', 120), ('Amin9', 120), ('Dm7', 120), 'G7', 'Cmaj7'], \*, output_file=None, render_chord=<function play_simultaneously>, chord_definitions=<function chord_to_notes>)
 
 Generate a MIDI file from a chord sequence.
@@ -46,11 +58,11 @@ Generate a WAV file directly from a chord sequence.
   * **soundfont** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Path to the SoundFont file.
   * **render_chord** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`int`](https://docs.python.org/3/builtins/functions.html#int)], `any`, [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Function defining how the chords should be played.
 
-### tonal.chords.play_arpeggio(notes, track, duration, , velocity=64)
+### tonal.chords.play_arpeggio(notes, track, duration, `*`, velocity=64)
 
 Play `notes` one after the other, sharing `duration` ticks equally.
 
-### tonal.chords.play_simultaneously(notes, track, duration, , velocity=64)
+### tonal.chords.play_simultaneously(notes, track, duration, `*`, velocity=64)
 
 Play all `notes` at once, releasing them together after `duration` ticks.
 

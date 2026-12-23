@@ -2,7 +2,6 @@
 
 > Tools for music analysis and generation
 
-
 ## Pages in this subsection
 
 - [tonal](tonal.html.md): Tools to generate music.

@@ -164,6 +164,16 @@
 <dd class="field-odd"><p>A sequence of MIDI note numbers representing the chord.</p>
 </dd>
 </dl>
+<p>A root can be a letter or a solfege name. An upper-case letter followed by a known
+quality is read as that letter, so <code class="docutils literal notranslate"><span class="pre">Do7</span></code> is D diminished 7 (iReal’s <code class="docutils literal notranslate"><span class="pre">o7</span></code>); write
+<code class="docutils literal notranslate"><span class="pre">do7</span></code> or <code class="docutils literal notranslate"><span class="pre">C7</span></code> for the dominant seventh on C. With an alteration it is C again
+(<code class="docutils literal notranslate"><span class="pre">Do7b9</span></code>, <code class="docutils literal notranslate"><span class="pre">Do7#11</span></code>), as no diminished chord is spelled like that.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">chord_to_notes</span><span class="p">(</span><span class="s2">"Fadd9"</span><span class="p">),</span> <span class="n">chord_to_notes</span><span class="p">(</span><span class="s2">"fa7"</span><span class="p">)</span>
+</span><span id="line-2"><span class="go">([65, 69, 72, 79], [65, 69, 72, 75])</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">chord_to_notes</span><span class="p">(</span><span class="s2">"Do7"</span><span class="p">)</span> <span class="o">==</span> <span class="n">chord_to_notes</span><span class="p">(</span><span class="s2">"Ddim7"</span><span class="p">),</span> <span class="n">chord_to_notes</span><span class="p">(</span><span class="s2">"do7"</span><span class="p">)</span> <span class="o">==</span> <span class="n">chord_to_notes</span><span class="p">(</span><span class="s2">"C7"</span><span class="p">)</span>
+</span><span id="line-4"><span class="go">(True, True)</span>
+</span></code></pre></div>
+</div>
 </dd></dl>
 <dl class="py function">
 <dt class="sig sig-object py" id="tonal.chords.chords_to_midi">
@@ -259,7 +269,7 @@
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=26ffa1e9"></script>
+<script src="../_static/documentation_options.js?v=828725f0"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -208,6 +208,7 @@ Register a new root note with its MIDI value.
 >>> register_root_note('H', 71)  # German notation for B
 >>> root_notes['H']
 71
+>>> del root_notes['H']  # leave the shared table as it was
 ```
 
 ### tonal.notes.register_scale_quality(quality_name, semitone_pattern)
@@ -242,7 +243,7 @@ Register an alias for an existing scale quality.
 'major'
 ```
 
-### tonal.notes.scale_midi_notes(scale='C major', midi_range=(0, 127), , default_root='C')
+### tonal.notes.scale_midi_notes(scale='C major', midi_range=(0, 127), `*`, default_root='C')
 
 Return a tuple of all MIDI note numbers in the given range that belong to the specified scale.
 

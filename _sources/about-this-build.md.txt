@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-11-24 01:29 UTC** from commit <a href="https://github.com/thorwhalen/tonal/commit/cbf58bde923374a4fd3cc918b87994e218122c58"><code>cbf58bd</code></a> on branch <code>main</code>, for **tonal 0.0.28** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-23 20:49 UTC** from commit <a href="https://github.com/thorwhalen/tonal/commit/c12eb3cad37b5b73e3c4660a4e129c2a44050115"><code>c12eb3c</code></a> on branch <code>main</code>, for **tonal 0.0.29** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/tonal/commit/cbf58bde923374a4fd3cc918b87994e218122c58"><code>cbf58bde923374a4fd3cc918b87994e218122c58</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/tonal/commit/c12eb3cad37b5b73e3c4660a4e129c2a44050115"><code>c12eb3cad37b5b73e3c4660a4e129c2a44050115</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.28</code> |
+| Tags at this commit | <code>0.0.29</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/thorwhalen/tonal</code> |
 
@@ -26,15 +26,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>thorwhalen/tonal</code> |
-| Run | <a href="https://github.com/thorwhalen/tonal/actions/runs/45305126050">45305126050</a> |
+| Run | <a href="https://github.com/thorwhalen/tonal/actions/runs/51434343356">51434343356</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>f199975b376e0a452be0d8eb20dc270f53bc3d47</code> (in the history of the built commit) |
+| Event commit | <code>47f5e1141997d28f20b6dbba1c671c69daffdc8b</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.25 |
+| epythet | 0.2.32 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -53,14 +53,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/tonal/0.0.28/">0.0.28</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/tonal/0.0.29/">0.0.29</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/tonal && cd tonal
-git checkout cbf58bde923374a4fd3cc918b87994e218122c58
-pip install "epythet==0.2.25"
+git checkout c12eb3cad37b5b73e3c4660a4e129c2a44050115
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

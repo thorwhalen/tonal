@@ -104,7 +104,7 @@ Creates a music21 Score from a list of tracks (Stream objects).
 2
 ```
 
-### tonal.util.delete_parts(part_idx, score_input, , save_to_filepath=None)
+### tonal.util.delete_parts(part_idx, score_input, `*`, save_to_filepath=None)
 
 Delete parts from a score based on the provided part indices.
 
@@ -174,7 +174,7 @@ Ensures the input is a Scale object. Converts a string to a Scale using the prov
 * **Raises:**
   [**AssertionError**](https://docs.python.org/3/builtins/exceptions.html#AssertionError) – If the input cannot be converted to a Scale.
 
-### tonal.util.filter_parts(part_filter, score_input, , save_to_filepath=None)
+### tonal.util.filter_parts(part_filter, score_input, `*`, save_to_filepath=None)
 
 Filter parts from a score based on the provided filter function or part indices.
 

@@ -36,7 +36,7 @@ Generate a WAV file directly from a chord sequence.
   * **soundfont** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Path to the SoundFont file.
   * **render_chord** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`int`](https://docs.python.org/3/builtins/functions.html#int)], `any`, [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Function defining how the chords should be played.
 
-### tonal.convert(src, dest=None, , src_format=None, dest_format=None, format_for_extension={'.jpeg': 'image', '.jpg': 'image', '.mid': 'midi', '.midi': 'midi', '.musicxml': 'musicxml', '.png': 'image', '.wav': 'wav', '.xml': 'musicxml'})
+### tonal.convert(src, dest=None, `*`, src_format=None, dest_format=None, format_for_extension={'.jpeg': 'image', '.jpg': 'image', '.mid': 'midi', '.midi': 'midi', '.musicxml': 'musicxml', '.png': 'image', '.wav': 'wav', '.xml': 'musicxml'})
 
 Convert between different music formats.
 
@@ -77,7 +77,7 @@ wav_bytes = convert(midi_bytes, src_format=’midi’, dest_format=’wav’)
 
 wav_bytes = convert(midi_bytes, ‘wav’, src_format=’midi’)
 
-### tonal.midi_to_wav(midi_file, output_wav=None, , soundfont='/home/runner/work/tonal/tonal/tonal/data/Caeds Small Trash GM v1.06.sf2')
+### tonal.midi_to_wav(midi_file, output_wav=None, `*`, soundfont='/home/runner/work/tonal/tonal/tonal/data/Caeds Small Trash GM v1.06.sf2')
 
 Synthesize audio from a MIDI file using FluidSynth.
 
@@ -86,7 +86,7 @@ Synthesize audio from a MIDI file using FluidSynth.
   * **output_wav** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Name of the output WAV file.
   * **soundfont** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Path to the SoundFont file.
 
-### tonal.scale_midi_notes(scale='C major', midi_range=(0, 127), , default_root='C')
+### tonal.scale_midi_notes(scale='C major', midi_range=(0, 127), `*`, default_root='C')
 
 Return a tuple of all MIDI note numbers in the given range that belong to the specified scale.
 
