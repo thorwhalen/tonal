@@ -55,7 +55,8 @@ def _candidate_roots(chord: str) -> list[tuple[str, int]]:
     registered = [k for k in root_notes if chord.lower().startswith(k.lower())]
     if not registered:
         return []
-    longest = max(registered, key=len)
+    # Of two that differ by case only, the one that is spelled like the chord
+    longest = max(registered, key=lambda k: (len(k), chord.startswith(k)))
     candidates = [longest]
     letter = _letter_root_re.match(chord)
     if letter and longest[-1] not in "#b":
@@ -107,8 +108,8 @@ def chord_to_notes(chord: Chord) -> list[int]:
 
     A root can be a letter or a solfege name. An upper-case letter followed by a known
     quality is read as that letter, so ``Do7`` is D diminished 7 (iReal's ``o7``); write
-    ``do7`` or ``C7`` for the dominant seventh on C (``Do7b9``, which no diminished chord
-    is spelled like, is C7b9).
+    ``do7`` or ``C7`` for the dominant seventh on C. With an alteration it is C again
+    (``Do7b9``, ``Do7#11``), as no diminished chord is spelled like that.
 
     >>> chord_to_notes("Fadd9"), chord_to_notes("fa7")
     ([65, 69, 72, 79], [65, 69, 72, 75])
@@ -120,10 +121,14 @@ def chord_to_notes(chord: Chord) -> list[int]:
     if not candidates:
         raise ValueError(f"Unknown root note in chord: {chord!r}")
 
-    # A quality that is spelled out wins over one found by dropping alterations, so
-    # that ``Do#7`` is do# + 7 and not D + o(#7).
-    for quality_of in (_strip_bass, _simplify_quality_extension):
-        for root, root_len in candidates:
+    # A quality that is spelled out wins over one found by dropping alterations; for
+    # those the longest root comes first, so that ``Do7#11`` is do + 7#11, not D + o7#11.
+    longest_first = sorted(candidates, key=lambda c: -c[1])
+    for quality_of, roots in (
+        (_strip_bass, candidates),
+        (_simplify_quality_extension, longest_first),
+    ):
+        for root, root_len in roots:
             intervals = chord_quality.get(quality_of(chord[root_len:]))
             if intervals is not None:
                 return [root_notes[root] + int(interval) for interval in intervals]

@@ -206,8 +206,10 @@ def test_solfege_and_flat_or_sharp_roots(symbol, same_as):
     assert chord_to_notes(symbol) == chord_to_notes(same_as)
 
 
-@pytest.mark.parametrize("symbol", ["Do#7#11", "Do#7b13", "Do#9b5", "Do#6b9"])
-def test_the_sharp_of_a_solfege_root_stays_with_it(symbol):
+@pytest.mark.parametrize(
+    "symbol", ["Do#7#11", "Do#7b13", "Do#9b5", "Do#6b9", "Do7#11", "Do7b13", "Do7b9"]
+)
+def test_a_solfege_root_keeps_its_sharp_and_an_altered_quality(symbol):
     assert chord_to_notes(symbol) == chord_to_notes(symbol.replace("Do", "C"))
 
 
@@ -224,3 +226,11 @@ def test_a_registered_root_can_start_a_chord(monkeypatch):
 
     monkeypatch.setitem(notes.root_notes, "H", 71)
     assert chord_to_notes("H7") == chord_to_notes("B7")
+
+
+def test_a_registered_root_wins_over_one_in_another_case(monkeypatch):
+    from tonal import notes
+
+    monkeypatch.setitem(notes.root_notes, "SI", 59)
+    assert chord_to_notes("SI7") == [59, 63, 66, 69]
+    assert chord_to_notes("Si7") == chord_to_notes("si7") == [71, 75, 78, 81]
