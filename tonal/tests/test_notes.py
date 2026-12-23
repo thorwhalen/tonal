@@ -65,3 +65,12 @@ def test_scale_params_returns_normalized_root_and_quality():
     assert scale_params("sib major penta") == ("A#", "major_pentatonic")
     assert scale_params("Bb_major_pentatonic") == ("Bb", "major_pentatonic")
     assert scale_params("Db minor pentatonic") == ("Db", "minor_pentatonic")
+
+
+def test_locrian_is_the_seventh_mode_of_the_major_scale():
+    from tonal.notes import scale_quality
+
+    major = scale_quality["major"]
+    from_the_seventh = tuple(sorted((n - major[6]) % 12 for n in major))
+    assert scale_quality["locrian"] == from_the_seventh == (0, 1, 3, 5, 6, 8, 10)
+    assert scale_quality["altered"] == (0, 1, 3, 4, 6, 8, 10)  # super locrian
