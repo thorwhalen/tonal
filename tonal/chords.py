@@ -36,28 +36,32 @@ ChordDefinitions = Callable[[Chord], Notes]
 ChordRenderer = Callable[[Notes, any, int], None]
 
 
-_letter_root_re = re.compile(r"[A-G][#b]?")
+_letter_root_re = re.compile(r"[A-Ga-g][#b]?")
 
 
 def _candidate_roots(chord: str) -> list[tuple[str, int]]:
-    """The ``(root_key, root_len)`` readings of the start of ``chord``, best first.
+    """The one or two ``(root_key, root_len)`` readings of the start of ``chord``.
 
-    An upper-case letter name comes first (``Fadd9`` is F + add9, not fa + dd9), then
-    every registered root (Anglo and Latin, see `tonal.notes`) that starts ``chord``,
-    ignoring case, longest first.
+    One is the longest registered root (Anglo and Latin, see `tonal.notes`) that starts
+    it, ignoring case. The other is a letter name, for the chords where the solfege name
+    takes a letter of the quality: ``Fadd9`` is F + add9, not fa + dd9. It comes first if
+    it is upper-case. A sharp or flat always belongs to the root, never to the quality.
 
-    >>> _candidate_roots("Fadd9")
-    [('F', 1), ('fa', 2)]
-    >>> _candidate_roots("solb7")
-    [('solb', 4), ('sol', 3)]
+    >>> _candidate_roots("Fadd9"), _candidate_roots("fa7")
+    ([('F', 1), ('fa', 2)], [('fa', 2), ('F', 1)])
+    >>> _candidate_roots("solb7"), _candidate_roots("Bb7")
+    ([('solb', 4)], [('Bb', 2)])
     """
+    registered = [k for k in root_notes if chord.lower().startswith(k.lower())]
+    if not registered:
+        return []
+    longest = max(registered, key=len)
+    candidates = [longest]
     letter = _letter_root_re.match(chord)
-    candidates = [letter.group()] if letter and letter.group() in root_notes else []
-    candidates += sorted(
-        (k for k in root_notes if chord.lower().startswith(k.lower())),
-        key=len,
-        reverse=True,
-    )
+    if letter and longest[-1] not in "#b":
+        name = letter.group()[0].upper() + letter.group()[1:]
+        if name in root_notes:
+            candidates.insert(0 if chord[0].isupper() else 1, name)
     return [(root, len(root)) for root in dict.fromkeys(candidates)]
 
 
@@ -103,7 +107,8 @@ def chord_to_notes(chord: Chord) -> list[int]:
 
     A root can be a letter or a solfege name. An upper-case letter followed by a known
     quality is read as that letter, so ``Do7`` is D diminished 7 (iReal's ``o7``); write
-    ``do7`` or ``C7`` for the dominant seventh on C.
+    ``do7`` or ``C7`` for the dominant seventh on C (``Do7b9``, which no diminished chord
+    is spelled like, is C7b9).
 
     >>> chord_to_notes("Fadd9"), chord_to_notes("fa7")
     ([65, 69, 72, 79], [65, 69, 72, 75])

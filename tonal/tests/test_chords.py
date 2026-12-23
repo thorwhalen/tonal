@@ -206,6 +206,19 @@ def test_solfege_and_flat_or_sharp_roots(symbol, same_as):
     assert chord_to_notes(symbol) == chord_to_notes(same_as)
 
 
+@pytest.mark.parametrize("symbol", ["Do#7#11", "Do#7b13", "Do#9b5", "Do#6b9"])
+def test_the_sharp_of_a_solfege_root_stays_with_it(symbol):
+    assert chord_to_notes(symbol) == chord_to_notes(symbol.replace("Do", "C"))
+
+
+@pytest.mark.parametrize(
+    "symbol", ["Bb69", "Eb69", "Db7sus", "Eb7sus", "F#7sus", "Do#69", "C69", "sib69"]
+)
+def test_an_unknown_quality_does_not_move_the_root(symbol):
+    with pytest.raises(ValueError, match="Unknown quality"):
+        chord_to_notes(symbol)
+
+
 def test_a_registered_root_can_start_a_chord(monkeypatch):
     from tonal import notes
 
