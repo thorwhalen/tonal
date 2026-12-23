@@ -155,7 +155,7 @@ scale_quality = {
     "mixolydian": (0, 2, 4, 5, 7, 9, 10),
     "dorian": (0, 2, 3, 5, 7, 9, 10),
     "phrygian": (0, 1, 3, 5, 7, 8, 10),
-    "locrian": (0, 1, 3, 4, 6, 8, 10),
+    "locrian": (0, 1, 3, 5, 6, 8, 10),
     "aeolian": (0, 2, 3, 5, 7, 8, 10),
     "ionian": (0, 2, 4, 5, 7, 9, 11),
     # Major Jazz Scales (distinct or commonly named in jazz)
@@ -458,6 +458,7 @@ def register_root_note(note_name: str, midi_value: int) -> None:
     >>> register_root_note('H', 71)  # German notation for B
     >>> root_notes['H']
     71
+    >>> del root_notes['H']  # leave the shared table as it was
     """
     if not (0 <= midi_value <= 127):
         raise ValueError(f"MIDI value must be between 0 and 127, got {midi_value}")

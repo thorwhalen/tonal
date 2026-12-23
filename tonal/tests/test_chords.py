@@ -158,3 +158,79 @@ def test_13sus_and_9sus_are_suspended_not_major():
     assert chord_to_notes("Ab13sus") == chord_to_notes("Ab13sus4")
     assert chord_to_notes("Ab9sus4") == [root + i for i in (0, 5, 7, 10, 14)]
     assert chord_to_notes("Ab13sus4") != chord_to_notes("Ab")
+
+
+# --- letter roots and solfege roots ----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "symbol, same_as",
+    [
+        ("Faug", [65, 69, 73]),
+        ("Fadd9", [65, 69, 72, 79]),
+        ("Fadd2", [65, 67, 69, 72]),
+        ("Fadd9/A", [65, 69, 72, 79]),
+        ("F#aug", [66, 70, 74]),
+        ("faug", [65, 69, 73]),
+        ("Do7", [62, 65, 68, 71]),  # D + o7
+        ("Do", [62, 65, 68]),  # D + o
+    ],
+)
+def test_a_letter_root_is_read_before_a_solfege_one(symbol, same_as):
+    assert chord_to_notes(symbol) == same_as
+
+
+@pytest.mark.parametrize(
+    "symbol, same_as",
+    [
+        ("do7", "C7"),
+        ("do", "C"),
+        ("Do#7", "C#7"),
+        ("Do#", "C#"),
+        ("Dom7", "Cm7"),
+        ("Domaj7", "Cmaj7"),
+        ("Fa", "F"),
+        ("Fa7", "F7"),
+        ("Fa#m7", "F#m7"),
+        ("Re7", "D7"),
+        ("Mib7", "Eb7"),
+        ("solb7", "Gb7"),
+        ("SOL7", "G7"),
+        ("LAB", "Ab"),
+        ("Sib7#11", "Bb7"),
+        ("bb7", "Bb7"),
+        ("Db7#11", "Db7"),
+    ],
+)
+def test_solfege_and_flat_or_sharp_roots(symbol, same_as):
+    assert chord_to_notes(symbol) == chord_to_notes(same_as)
+
+
+@pytest.mark.parametrize(
+    "symbol", ["Do#7#11", "Do#7b13", "Do#9b5", "Do#6b9", "Do7#11", "Do7b13", "Do7b9"]
+)
+def test_a_solfege_root_keeps_its_sharp_and_an_altered_quality(symbol):
+    assert chord_to_notes(symbol) == chord_to_notes(symbol.replace("Do", "C"))
+
+
+@pytest.mark.parametrize(
+    "symbol", ["Bb69", "Eb69", "Db7sus", "Eb7sus", "F#7sus", "Do#69", "C69", "sib69"]
+)
+def test_an_unknown_quality_does_not_move_the_root(symbol):
+    with pytest.raises(ValueError, match="Unknown quality"):
+        chord_to_notes(symbol)
+
+
+def test_a_registered_root_can_start_a_chord(monkeypatch):
+    from tonal import notes
+
+    monkeypatch.setitem(notes.root_notes, "H", 71)
+    assert chord_to_notes("H7") == chord_to_notes("B7")
+
+
+def test_a_registered_root_wins_over_one_in_another_case(monkeypatch):
+    from tonal import notes
+
+    monkeypatch.setitem(notes.root_notes, "SI", 59)
+    assert chord_to_notes("SI7") == [59, 63, 66, 69]
+    assert chord_to_notes("Si7") == chord_to_notes("si7") == [71, 75, 78, 81]

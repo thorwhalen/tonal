@@ -15,7 +15,7 @@ from tonal.util import (
     parse_note_name,
     add_pattern_aliases,
 )
-from tonal.notes import root_notes, chord_quality, root_note_re
+from tonal.notes import root_notes, chord_quality
 from music21.note import Note
 
 DFLT_CHORD_SEQUENCE = [
@@ -36,33 +36,43 @@ ChordDefinitions = Callable[[Chord], Notes]
 ChordRenderer = Callable[[Notes, any, int], None]
 
 
-def _parse_root_note(chord: str) -> tuple[str, int]:
-    """Parse a chord root note and return (root_key, root_len).
+_letter_root_re = re.compile(r"[A-Ga-g][#b]?")
 
-    Uses the broader root registry from `tonal.notes` (supports both Anglo and
-    Latin names registered in `root_notes`).
+
+def _candidate_roots(chord: str) -> list[tuple[str, int]]:
+    """The one or two ``(root_key, root_len)`` readings of the start of ``chord``.
+
+    One is the longest registered root (Anglo and Latin, see `tonal.notes`) that starts
+    it, ignoring case. The other is a letter name, for the chords where the solfege name
+    takes a letter of the quality: ``Fadd9`` is F + add9, not fa + dd9. It comes first if
+    it is upper-case. A sharp or flat always belongs to the root, never to the quality.
+
+    >>> _candidate_roots("Fadd9"), _candidate_roots("fa7")
+    ([('F', 1), ('fa', 2)], [('fa', 2), ('F', 1)])
+    >>> _candidate_roots("solb7"), _candidate_roots("Bb7")
+    ([('solb', 4)], [('Bb', 2)])
     """
-    m = root_note_re.match(chord.strip())
-    if not m:
-        raise ValueError(f"Unknown root note in chord: {chord!r}")
-    raw = m.group(1)
-    raw_len = len(raw)
-
-    # Normalize to an existing key in root_notes (case-insensitive)
-    raw_lower = raw.lower()
-    if raw in root_notes:
-        return raw, raw_len
-    if raw_lower in root_notes:
-        return raw_lower, raw_len
-    # fall back to a case-insensitive key search
-    for k in root_notes.keys():
-        if k.lower() == raw_lower:
-            return k, raw_len
-    raise ValueError(f"Unknown root note: {raw}")
+    registered = [k for k in root_notes if chord.lower().startswith(k.lower())]
+    if not registered:
+        return []
+    # Of two that differ by case only, the one that is spelled like the chord
+    longest = max(registered, key=lambda k: (len(k), chord.startswith(k)))
+    candidates = [longest]
+    letter = _letter_root_re.match(chord)
+    if letter and longest[-1] not in "#b":
+        name = letter.group()[0].upper() + letter.group()[1:]
+        if name in root_notes:
+            candidates.insert(0 if chord[0].isupper() else 1, name)
+    return [(root, len(root)) for root in dict.fromkeys(candidates)]
 
 
 _alteration_re = re.compile(r"[#b]\d+")
 _add_re = re.compile(r"add\d+")
+
+
+def _strip_bass(quality_extension: str) -> str:
+    """Drop a slash bass note: ``^7/G`` -> ``^7``."""
+    return quality_extension.strip().split("/", 1)[0]
 
 
 def _simplify_quality_extension(quality_extension: str) -> str:
@@ -72,11 +82,7 @@ def _simplify_quality_extension(quality_extension: str) -> str:
     (e.g. '7b9', '^7#11') by stripping the alteration suffix and keeping the
     base quality.
     """
-    qe = (quality_extension or "").strip()
-    if not qe:
-        return ""
-    # Ignore slash bass notes (e.g. "^7/G" -> "^7")
-    qe = qe.split("/", 1)[0]
+    qe = _strip_bass(quality_extension or "")
     if qe in chord_quality:
         return qe
 
@@ -99,22 +105,38 @@ def chord_to_notes(chord: Chord) -> list[int]:
 
     :param chord: The chord string (e.g., 'Cmaj7').
     :return: A sequence of MIDI note numbers representing the chord.
+
+    A root can be a letter or a solfege name. An upper-case letter followed by a known
+    quality is read as that letter, so ``Do7`` is D diminished 7 (iReal's ``o7``); write
+    ``do7`` or ``C7`` for the dominant seventh on C. With an alteration it is C again
+    (``Do7b9``, ``Do7#11``), as no diminished chord is spelled like that.
+
+    >>> chord_to_notes("Fadd9"), chord_to_notes("fa7")
+    ([65, 69, 72, 79], [65, 69, 72, 75])
+    >>> chord_to_notes("Do7") == chord_to_notes("Ddim7"), chord_to_notes("do7") == chord_to_notes("C7")
+    (True, True)
     """
-    root, root_len = _parse_root_note(chord)
-    quality_extension = chord.strip()[root_len:]
-    quality_extension = _simplify_quality_extension(quality_extension)
-    root_midi = root_notes.get(root)
-    # print(root, root_midi, quality_extension)
+    chord = chord.strip()
+    candidates = _candidate_roots(chord)
+    if not candidates:
+        raise ValueError(f"Unknown root note in chord: {chord!r}")
 
-    if root_midi is None:
-        raise ValueError(f"Unknown root note: {root}")
+    # A quality that is spelled out wins over one found by dropping alterations; for
+    # those the longest root comes first, so that ``Do7#11`` is do + 7#11, not D + o7#11.
+    longest_first = sorted(candidates, key=lambda c: -c[1])
+    for quality_of, roots in (
+        (_strip_bass, candidates),
+        (_simplify_quality_extension, longest_first),
+    ):
+        for root, root_len in roots:
+            intervals = chord_quality.get(quality_of(chord[root_len:]))
+            if intervals is not None:
+                return [root_notes[root] + int(interval) for interval in intervals]
 
-    intervals = chord_quality.get(quality_extension)
-
-    if intervals is None:
-        raise ValueError(f"Unknown quality/extension: {quality_extension}")
-
-    return [root_midi + int(interval) for interval in intervals]
+    _, root_len = candidates[0]
+    raise ValueError(
+        f"Unknown quality/extension: {_simplify_quality_extension(chord[root_len:])}"
+    )
 
 
 if not os.path.exists(DFLT_SOUNDFONT):
